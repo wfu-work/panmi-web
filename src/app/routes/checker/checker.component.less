@@ -1,0 +1,57 @@
+:host {
+  display: block;
+}
+
+.panmi-page,
+.checker-form,
+.result-list,
+.result-item {
+  display: grid;
+  gap: 14px;
+}
+
+.panmi-card,
+.result-item {
+  border: 1px solid #edf1f7;
+  border-radius: 8px;
+}
+
+.url-field {
+  margin-bottom: 0;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(180px, 260px) auto auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.result-item {
+  padding: 14px;
+  background: #fbfcff;
+}
+
+.result-item div {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.result-item p {
+  margin: 0;
+  color: #1f2a3d;
+  word-break: break-all;
+}
+
+.result-item em,
+.result-item span {
+  font-style: normal;
+  color: #667085;
+}
+
+@media (max-width: 760px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}

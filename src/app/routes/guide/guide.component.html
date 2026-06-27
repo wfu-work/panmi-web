@@ -1,0 +1,73 @@
+<section class="guide-page">
+  <title-label
+    title="使用指南"
+    description="按 Panmi 的最小闭环完成搜索、检测、配置管理和系统维护。"
+  />
+
+  <div class="guide-flow">
+    @for (step of steps; track step.title; let i = $index) {
+      <article class="guide-step">
+        <div class="step-index">{{ i + 1 }}</div>
+        <div class="step-body">
+          <h2>{{ step.title }}</h2>
+          <p>{{ step.desc }}</p>
+          <div class="field-list">
+            @for (field of step.fields; track field) {
+              <code>{{ field }}</code>
+            }
+          </div>
+          @if (step.path) {
+            <a nz-button nzType="primary" [routerLink]="step.path">{{ step.action }}</a>
+          }
+        </div>
+      </article>
+    }
+  </div>
+
+  <nz-card class="guide-card" [nzBordered]="false">
+    <div class="section-heading">
+      <h2>模块入口</h2>
+      <span>F1 已接入主菜单的 Panmi 模块。</span>
+    </div>
+    <div class="quick-grid">
+      @for (item of moduleItems; track item.label) {
+        <a class="quick-card" [routerLink]="item.path">
+          <strong>{{ item.label }}</strong>
+          <span>{{ item.desc }}</span>
+          <i nz-icon nzType="arrow-right"></i>
+        </a>
+      }
+    </div>
+  </nz-card>
+
+  <nz-card class="guide-card" [nzBordered]="false">
+    <div class="section-heading">
+      <h2>接口分组</h2>
+      <span>前端 service 已按这些接口族建立基础封装。</span>
+    </div>
+    <div class="setting-grid">
+      @for (group of apiGroups; track group.label) {
+        <div>
+          <strong>{{ group.label }}</strong>
+          <div class="field-list">
+            @for (field of group.fields; track field) {
+              <code>{{ field }}</code>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </nz-card>
+
+  <nz-card class="guide-card" [nzBordered]="false">
+    <h2>注意事项</h2>
+    <ul class="check-list">
+      @for (item of checks; track item) {
+        <li>
+          <i nz-icon nzType="check-circle"></i>
+          <span>{{ item }}</span>
+        </li>
+      }
+    </ul>
+  </nz-card>
+</section>

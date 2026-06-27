@@ -1,0 +1,113 @@
+<section class="cache-page">
+  <div class="page-heading">
+    <title-label title="缓存管理" description="查看搜索缓存和链接检测缓存占用，并按需清理。" />
+    <div class="page-actions">
+      <button nz-button nzType="primary" [nzLoading]="loading" (click)="load()">
+        <i nz-icon nzType="reload"></i>
+        刷新
+      </button>
+    </div>
+  </div>
+
+  @if (loadError) {
+    <nz-alert nzType="warning" [nzMessage]="loadError" nzShowIcon />
+  }
+
+  <nz-spin [nzSpinning]="loading">
+    @if (stats) {
+      <div class="cache-grid">
+        <nz-card class="cache-card" [nzBordered]="false">
+          <div class="cache-heading">
+            <div>
+              <span>搜索缓存</span>
+              <strong>{{ stats.search.items }}</strong>
+            </div>
+            <i nz-icon nzType="database"></i>
+          </div>
+
+          <div class="cache-meta">
+            <div>
+              <small>活跃条目</small>
+              <em>{{ activeCount(stats.search) }}</em>
+            </div>
+            <div>
+              <small>已过期</small>
+              <em>{{ stats.search.expired }}</em>
+            </div>
+            <div>
+              <small>最近过期</small>
+              <em>{{ formatExpire(stats.search.next_expire) }}</em>
+            </div>
+          </div>
+
+          <nz-progress
+            [nzPercent]="expiredPercent(stats.search)"
+            [nzShowInfo]="false"
+            [nzStatus]="stats.search.expired > 0 ? 'exception' : 'success'"
+          />
+
+          <button
+            nz-button
+            nzDanger
+            [disabled]="stats.search.items === 0"
+            [nzLoading]="clearingSearch"
+            nz-popconfirm
+            nzPopconfirmTitle="确认清理全部搜索缓存？"
+            nzPopconfirmPlacement="topRight"
+            (nzOnConfirm)="clearSearch()"
+          >
+            <i nz-icon nzType="delete"></i>
+            清理搜索缓存
+          </button>
+        </nz-card>
+
+        <nz-card class="cache-card" [nzBordered]="false">
+          <div class="cache-heading">
+            <div>
+              <span>链接检测缓存</span>
+              <strong>{{ stats.checker.items }}</strong>
+            </div>
+            <i nz-icon nzType="safety-certificate"></i>
+          </div>
+
+          <div class="cache-meta">
+            <div>
+              <small>活跃条目</small>
+              <em>{{ activeCount(stats.checker) }}</em>
+            </div>
+            <div>
+              <small>已过期</small>
+              <em>{{ stats.checker.expired }}</em>
+            </div>
+            <div>
+              <small>最近过期</small>
+              <em>{{ formatExpire(stats.checker.next_expire) }}</em>
+            </div>
+          </div>
+
+          <nz-progress
+            [nzPercent]="expiredPercent(stats.checker)"
+            [nzShowInfo]="false"
+            [nzStatus]="stats.checker.expired > 0 ? 'exception' : 'success'"
+          />
+
+          <button
+            nz-button
+            nzDanger
+            [disabled]="stats.checker.items === 0"
+            [nzLoading]="clearingChecker"
+            nz-popconfirm
+            nzPopconfirmTitle="确认清理全部链接检测缓存？"
+            nzPopconfirmPlacement="topRight"
+            (nzOnConfirm)="clearChecker()"
+          >
+            <i nz-icon nzType="delete"></i>
+            清理检测缓存
+          </button>
+        </nz-card>
+      </div>
+    } @else if (!loading) {
+      <div class="empty-state">暂无缓存统计数据。</div>
+    }
+  </nz-spin>
+</section>

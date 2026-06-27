@@ -1,0 +1,354 @@
+<section class="resource-page">
+  <div class="page-heading">
+    <title-label title="插件管理" description="维护搜索插件入口、启用状态、健康状态和熔断状态。" />
+    <div class="page-actions">
+      <button nz-button [nzLoading]="loading" (click)="load()">
+        <i nz-icon nzType="reload"></i>
+        刷新
+      </button>
+      <button nz-button nzType="primary" (click)="openCreate()">
+        <i nz-icon nzType="plus"></i>
+        新建插件
+      </button>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <nz-card class="stat-card" [nzBordered]="false">
+      <span>总数</span>
+      <strong>{{ stats?.total ?? '-' }}</strong>
+    </nz-card>
+    <nz-card class="stat-card" [nzBordered]="false">
+      <span>正常</span>
+      <strong>{{ stats?.ok ?? '-' }}</strong>
+    </nz-card>
+    <nz-card class="stat-card" [nzBordered]="false">
+      <span>熔断</span>
+      <strong>{{ stats?.circuit_open ?? '-' }}</strong>
+    </nz-card>
+    <nz-card class="stat-card" [nzBordered]="false">
+      <span>未知</span>
+      <strong>{{ stats?.unknown ?? '-' }}</strong>
+    </nz-card>
+  </div>
+
+  <nz-card class="resource-card" [nzBordered]="false">
+    <div class="filter-panel">
+      <div class="filter-heading">
+        <div>
+          <strong>筛选插件</strong>
+          <span>按名称、编码、入口、健康状态和启用状态定位插件。</span>
+        </div>
+        <span class="result-chip">共 {{ total }} 条</span>
+      </div>
+
+      <div class="query-bar">
+        <input
+          nz-input
+          [(ngModel)]="q.keyword"
+          placeholder="搜索名称、编码、入口或错误信息"
+          (keydown.enter)="search()"
+        />
+        <nz-select [(ngModel)]="q.health" nzPlaceHolder="全部健康状态" (ngModelChange)="search()">
+          <nz-option nzValue="" nzLabel="全部健康状态" />
+          @for (option of healthOptions; track option.value) {
+            <nz-option [nzValue]="option.value" [nzLabel]="option.label" />
+          }
+        </nz-select>
+        <nz-select [(ngModel)]="q.status" nzPlaceHolder="全部状态" (ngModelChange)="search()">
+          <nz-option nzValue="" nzLabel="全部状态" />
+          <nz-option nzValue="enabled" nzLabel="启用" />
+          <nz-option nzValue="disabled" nzLabel="禁用" />
+        </nz-select>
+        <div class="query-actions">
+          <button nz-button nzType="primary" (click)="search()">
+            <i nz-icon nzType="search"></i>
+            搜索
+          </button>
+          <button nz-button (click)="resetQuery()">重置</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="batch-bar">
+      <label
+        nz-checkbox
+        [ngModel]="pageChecked()"
+        [nzIndeterminate]="pageIndeterminate()"
+        (ngModelChange)="togglePageSelection($event)"
+      >
+        本页全选
+      </label>
+      <span>已选 {{ selectedCount() }} 个</span>
+      <button
+        nz-button
+        nzSize="small"
+        [disabled]="selectedCount() === 0"
+        (click)="batchUpdateEnabled(true)"
+      >
+        <i nz-icon nzType="check-circle"></i>
+        批量启用
+      </button>
+      <button
+        nz-button
+        nzSize="small"
+        [disabled]="selectedCount() === 0"
+        (click)="batchUpdateEnabled(false)"
+      >
+        <i nz-icon nzType="stop"></i>
+        批量禁用
+      </button>
+    </div>
+
+    <div class="table-like">
+      @for (item of items; track item.guid) {
+        <article>
+          <label
+            nz-checkbox
+            [ngModel]="isSelected(item.guid)"
+            (ngModelChange)="toggleSelection(item.guid, $event)"
+          ></label>
+          <div class="item-main">
+            <div class="item-title">
+              <strong>{{ item.name || item.code }}</strong>
+              <span class="status-pill" [class.status-off]="!item.enabled">{{
+                item.enabled ? '启用' : '禁用'
+              }}</span>
+              <span class="health-pill" [class]="healthClass(item.healthStatus)">{{
+                healthLabel(item.healthStatus)
+              }}</span>
+            </div>
+            <div class="item-meta">
+              <span>{{ item.code }}</span>
+              <span>排序 {{ item.sort ?? 0 }}</span>
+              <span>超时 {{ item.timeoutMs ?? 0 }} ms</span>
+              <span>并发 {{ item.concurrency ?? 0 }}</span>
+              <span>限流 {{ item.rateLimit || '-' }}</span>
+            </div>
+            <div class="item-url">{{ item.entry || '-' }}</div>
+            @if (item.lastError) {
+              <div class="error-text">{{ item.lastError }}</div>
+            }
+          </div>
+          <div class="item-side">
+            <span>最近成功 {{ formatTime(item.lastSuccessAt) }}</span>
+            <div class="item-actions">
+              <button nz-button nzSize="small" type="button" (click)="toggleEnabled(item)">
+                <i nz-icon [nzType]="item.enabled ? 'pause-circle' : 'play-circle'"></i>
+                {{ item.enabled ? '禁用' : '启用' }}
+              </button>
+              <button nz-button nzSize="small" type="button" (click)="openEdit(item)">
+                <i nz-icon nzType="edit"></i>
+                编辑
+              </button>
+              <button
+                nz-button
+                nzDanger
+                nzSize="small"
+                type="button"
+                nz-popconfirm
+                nzPopconfirmTitle="确认删除该插件？"
+                nzPopconfirmPlacement="topRight"
+                (nzOnConfirm)="remove(item)"
+              >
+                <i nz-icon nzType="delete"></i>
+                删除
+              </button>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <div class="empty-state">暂无插件数据。</div>
+      }
+    </div>
+
+    @if (total > 0) {
+      <div class="pager">
+        <nz-pagination
+          [nzPageIndex]="q.page"
+          [nzPageSize]="q.size"
+          [nzTotal]="total"
+          [nzPageSizeOptions]="pageSizeOptions"
+          nzShowSizeChanger
+          nzShowQuickJumper
+          [nzShowTotal]="totalTemplate"
+          (nzPageIndexChange)="pageChange($event)"
+          (nzPageSizeChange)="pageSizeChange($event)"
+        />
+      </div>
+      <ng-template #totalTemplate let-total>共 {{ total }} 条</ng-template>
+    }
+  </nz-card>
+
+  <nz-drawer
+    [nzVisible]="drawerVisible"
+    [nzTitle]="editing ? '编辑插件' : '新建插件'"
+    [nzWidth]="560"
+    (nzOnClose)="closeDrawer()"
+  >
+    <ng-container *nzDrawerContent>
+      <form nz-form class="drawer-form" [formGroup]="form">
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="编码" required error="请输入插件编码">
+            <input
+              nz-input
+              formControlName="code"
+              placeholder="例如 pansearch"
+              (blur)="entryChange()"
+            />
+          </se>
+        </se-container>
+
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="名称" required error="请输入插件名称">
+            <input nz-input formControlName="name" placeholder="插件展示名称" />
+          </se>
+        </se-container>
+
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="入口" required error="请输入插件入口">
+            <input
+              nz-input
+              formControlName="entry"
+              placeholder="builtin:pansearch / https://example.com/search"
+              (blur)="entryChange()"
+            />
+          </se>
+        </se-container>
+
+        <se-container class="form-grid" nzLayout="vertical" col="1" gutter="0">
+          <se label="排序">
+            <nz-input-number formControlName="sort" [nzMin]="0" [nzPrecision]="0" />
+          </se>
+
+          <se label="健康状态">
+            <nz-select formControlName="healthStatus">
+              @for (option of healthOptions; track option.value) {
+                <nz-option [nzValue]="option.value" [nzLabel]="option.label" />
+              }
+            </nz-select>
+          </se>
+        </se-container>
+
+        <se-container class="form-grid" nzLayout="vertical" col="1" gutter="0">
+          <se label="超时">
+            <nz-input-number formControlName="timeoutMs" [nzMin]="0" [nzPrecision]="0" />
+          </se>
+
+          <se label="并发">
+            <nz-input-number formControlName="concurrency" [nzMin]="0" [nzPrecision]="0" />
+          </se>
+        </se-container>
+
+        <se-container class="form-grid" nzLayout="vertical" col="1" gutter="0">
+          <se label="限流">
+            <input nz-input formControlName="rateLimit" placeholder="例如 10/m" />
+          </se>
+
+          <se label="默认来源">
+            <input nz-input formControlName="seedSource" placeholder="builtin / api" />
+          </se>
+        </se-container>
+
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="插件配置">
+            <div class="config-panel">
+              <p>{{ configDescription() }}</p>
+              @if (basicFields().length > 0) {
+                <div class="config-grid">
+                  @for (field of basicFields(); track field.key) {
+                    <label class="config-field">
+                      <span>{{ field.label }}</span>
+                      @if (field.type === 'select') {
+                        <nz-select
+                          [ngModel]="fieldValue(field.key)"
+                          [ngModelOptions]="{ standalone: true }"
+                          [nzPlaceHolder]="field.placeholder || field.label"
+                          (ngModelChange)="updateFieldValue(field, $event)"
+                        >
+                          @for (option of field.options || []; track option) {
+                            <nz-option [nzValue]="option" [nzLabel]="option" />
+                          }
+                        </nz-select>
+                      } @else if (field.type === 'textarea') {
+                        <textarea
+                          nz-input
+                          rows="3"
+                          [ngModel]="fieldValue(field.key)"
+                          [ngModelOptions]="{ standalone: true }"
+                          [placeholder]="field.placeholder || ''"
+                          (ngModelChange)="updateFieldValue(field, $event)"
+                        ></textarea>
+                      } @else {
+                        <input
+                          nz-input
+                          [type]="field.secret || field.type === 'password' ? 'password' : 'text'"
+                          [ngModel]="fieldValue(field.key)"
+                          [ngModelOptions]="{ standalone: true }"
+                          [placeholder]="field.placeholder || ''"
+                          (ngModelChange)="updateFieldValue(field, $event)"
+                        />
+                      }
+                      @if (field.help) {
+                        <small>{{ field.help }}</small>
+                      }
+                    </label>
+                  }
+                </div>
+              } @else {
+                <div class="empty-state compact">该插件无需基础配置。</div>
+              }
+
+              @if (advancedFields().length > 0) {
+                <div class="advanced-switch">
+                  <span>高级配置</span>
+                  <nz-switch
+                    [(ngModel)]="showAdvancedConfig"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                </div>
+                @if (showAdvancedConfig) {
+                  <div class="config-grid">
+                    @for (field of advancedFields(); track field.key) {
+                      <label class="config-field">
+                        <span>{{ field.label }}</span>
+                        @if (field.type === 'json') {
+                          <textarea
+                            nz-input
+                            rows="4"
+                            [ngModel]="fieldValue(field.key)"
+                            [ngModelOptions]="{ standalone: true }"
+                            [placeholder]="field.placeholder || '{}'"
+                            (ngModelChange)="updateFieldValue(field, $event)"
+                          ></textarea>
+                        } @else {
+                          <input
+                            nz-input
+                            [ngModel]="fieldValue(field.key)"
+                            [ngModelOptions]="{ standalone: true }"
+                            [placeholder]="field.placeholder || ''"
+                            (ngModelChange)="updateFieldValue(field, $event)"
+                          />
+                        }
+                      </label>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          </se>
+        </se-container>
+
+        <div class="drawer-switch">
+          <span>启用插件</span>
+          <nz-switch formControlName="enabled" />
+        </div>
+      </form>
+
+      <div class="drawer-actions">
+        <button nz-button (click)="closeDrawer()">取消</button>
+        <button nz-button nzType="primary" [nzLoading]="saving" (click)="save()">保存</button>
+      </div>
+    </ng-container>
+  </nz-drawer>
+</section>

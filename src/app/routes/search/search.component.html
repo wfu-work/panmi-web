@@ -1,0 +1,296 @@
+<section class="panmi-page">
+  <title-label
+    title="聚合搜索"
+    description="搜索公开网盘分享资源，按插件、网盘类型和关键词条件聚合结果。"
+  />
+
+  <nz-card class="panmi-card" [nzBordered]="false">
+    <form nz-form class="search-form" [formGroup]="form" (ngSubmit)="submit()">
+      <se-container nzLayout="vertical" col="1">
+        <se class="keyword-field" [hideLabel]="true" error="请输入搜索关键词">
+          <div class="keyword-row">
+            <input nz-input formControlName="kw" placeholder="搜索电影、剧集、资料或文件名" />
+            <button nz-button nzType="primary" [nzLoading]="loading">
+              <i nz-icon nzType="search"></i>
+              搜索
+            </button>
+          </div>
+        </se>
+      </se-container>
+
+      <se-container class="filter-grid" nzLayout="vertical" col="1">
+        <se label="来源">
+          <nz-select
+            formControlName="sources"
+            nzMode="multiple"
+            nzPlaceHolder="全部来源"
+            [nzMaxTagCount]="2"
+          >
+            @for (option of sourceOptions; track option.value) {
+              <nz-option [nzValue]="option.value" [nzLabel]="option.label" />
+            }
+          </nz-select>
+        </se>
+
+        <se label="插件">
+          <nz-select
+            formControlName="plugins"
+            nzMode="multiple"
+            nzPlaceHolder="全部启用插件"
+            [nzLoading]="optionsLoading"
+            [nzMaxTagCount]="2"
+          >
+            @for (plugin of plugins; track plugin.code) {
+              <nz-option [nzValue]="plugin.code" [nzLabel]="plugin.name || plugin.code" />
+            }
+          </nz-select>
+        </se>
+
+        <se label="网盘">
+          <nz-select
+            formControlName="cloudTypes"
+            nzMode="multiple"
+            nzPlaceHolder="全部网盘"
+            [nzLoading]="optionsLoading"
+            [nzMaxTagCount]="2"
+          >
+            @for (disk of cloudDisks; track disk.code) {
+              <nz-option [nzValue]="disk.code" [nzLabel]="disk.name || disk.code" />
+            }
+          </nz-select>
+        </se>
+
+        <se label="包含">
+          <input nz-input formControlName="include" placeholder="多个词用空格分隔" />
+        </se>
+
+        <se label="排除">
+          <input nz-input formControlName="exclude" placeholder="多个词用空格分隔" />
+        </se>
+
+        <se label="每页">
+          <nz-input-number
+            formControlName="size"
+            [nzMin]="1"
+            [nzMax]="100"
+            (ngModelChange)="pageSizeChange($event)"
+          />
+        </se>
+      </se-container>
+
+      <div class="form-actions">
+        <label nz-checkbox formControlName="refresh">强制刷新</label>
+        <button nz-button nzType="default" type="button" (click)="resetFilters()">
+          <i nz-icon nzType="clear"></i>
+          重置筛选
+        </button>
+      </div>
+    </form>
+  </nz-card>
+
+  @if (response) {
+    <div class="summary-strip">
+      <div>
+        <span>结果数</span>
+        <strong>{{ response.total }}</strong>
+      </div>
+      <div>
+        <span>耗时</span>
+        <strong>{{ response.cost_ms }} ms</strong>
+      </div>
+      <div>
+        <span>缓存</span>
+        <strong>{{ response.cache_hit ? '命中' : '未命中' }}</strong>
+      </div>
+      <div>
+        <span>页码</span>
+        <strong>{{ response.page }} / {{ totalPages(response) }}</strong>
+      </div>
+    </div>
+
+    @if (mergedGroups().length > 0) {
+      <nz-card class="panmi-card" [nzBordered]="false">
+        <div class="section-heading">
+          <h2>链接分组</h2>
+          <span>按网盘类型合并当前页链接</span>
+        </div>
+
+        <div class="merged-grid">
+          @for (group of mergedGroups(); track group.type) {
+            <article class="merged-group">
+              <div class="merged-title">
+                <strong>{{ diskName(group.type) }}</strong>
+                <span>{{ group.links.length }} 个</span>
+              </div>
+              <div class="merged-links">
+                @for (link of group.links; track trackByLink($index, link)) {
+                  <div class="merged-link">
+                    <div>
+                      <span class="link-note">{{ link.note || link.source || link.url }}</span>
+                      <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{
+                        link.url
+                      }}</a>
+                    </div>
+                    <div class="link-actions">
+                      @if (link.password) {
+                        <button
+                          nz-button
+                          nzSize="small"
+                          type="button"
+                          nz-tooltip
+                          nzTooltipTitle="复制提取码"
+                          (click)="copyText(link.password, '提取码')"
+                        >
+                          <i nz-icon nzType="key"></i>
+                        </button>
+                      }
+                      <button
+                        nz-button
+                        nzSize="small"
+                        type="button"
+                        nz-tooltip
+                        nzTooltipTitle="复制链接"
+                        (click)="copyText(link.url, '链接')"
+                      >
+                        <i nz-icon nzType="copy"></i>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </nz-card>
+    }
+
+    <nz-card class="panmi-card" [nzBordered]="false">
+      <div class="section-heading">
+        <h2>搜索结果</h2>
+        <span>{{ response.results.length }} 条当前页结果</span>
+      </div>
+
+      <div class="result-list">
+        @for (item of response.results; track item.id) {
+          <article class="result-item">
+            <header class="result-head">
+              <div>
+                <h3>{{ item.title }}</h3>
+                <div class="meta-line">
+                  <span>{{ pluginName(item.source) }}</span>
+                  <span>{{ item.datetime || '-' }}</span>
+                  <span>评分 {{ scoreText(item.score) }}</span>
+                  <span>{{ item.links?.length || 0 }} 个链接</span>
+                </div>
+              </div>
+              <button
+                nz-button
+                nzSize="small"
+                type="button"
+                [disabled]="resultLinks(item.id).length === 0"
+                (click)="checkResultLinks(item.id)"
+              >
+                <i nz-icon nzType="safety-certificate"></i>
+                检测
+              </button>
+            </header>
+
+            @if (item.summary) {
+              <p class="summary">{{ item.summary }}</p>
+            }
+
+            @if (item.tags && item.tags.length > 0) {
+              <div class="tag-line">
+                @for (tag of item.tags; track tag) {
+                  <span>{{ tag }}</span>
+                }
+              </div>
+            }
+
+            <div class="link-list">
+              @for (link of resultLinks(item.id); track trackByLink($index, link)) {
+                <div class="result-link">
+                  <div class="link-main">
+                    <span class="disk-pill">{{ diskName(link.type) }}</span>
+                    <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{
+                      link.url
+                    }}</a>
+                    <span
+                      class="status-pill"
+                      [class]="statusClass(link.checked?.status || link.status)"
+                    >
+                      {{ statusText(link.checked?.status || link.status) }}
+                    </span>
+                  </div>
+                  @if (link.checked?.message) {
+                    <p class="check-message">{{ link.checked?.message }}</p>
+                  }
+                  <div class="link-actions">
+                    @if (link.password) {
+                      <button
+                        nz-button
+                        nzSize="small"
+                        type="button"
+                        nz-tooltip
+                        nzTooltipTitle="复制提取码"
+                        (click)="copyText(link.password, '提取码')"
+                      >
+                        <i nz-icon nzType="key"></i>
+                      </button>
+                    }
+                    <button
+                      nz-button
+                      nzSize="small"
+                      type="button"
+                      nz-tooltip
+                      nzTooltipTitle="复制链接"
+                      (click)="copyText(link.url, '链接')"
+                    >
+                      <i nz-icon nzType="copy"></i>
+                    </button>
+                    <button
+                      nz-button
+                      nzSize="small"
+                      type="button"
+                      [nzLoading]="link.checking"
+                      nz-tooltip
+                      nzTooltipTitle="检测链接"
+                      (click)="checkLink(link)"
+                    >
+                      <i nz-icon nzType="safety-certificate"></i>
+                    </button>
+                  </div>
+                </div>
+              } @empty {
+                <div class="empty-state compact">当前结果没有识别到网盘链接。</div>
+              }
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-state">没有找到匹配结果。</div>
+        }
+      </div>
+
+      @if (response.total > 0) {
+        <div class="pager">
+          <nz-pagination
+            [nzPageIndex]="response.page"
+            [nzPageSize]="response.size"
+            [nzTotal]="response.total"
+            [nzDisabled]="loading"
+            nzShowQuickJumper
+            [nzShowTotal]="totalTemplate"
+            (nzPageIndexChange)="pageChange($event)"
+          />
+        </div>
+        <ng-template #totalTemplate let-total let-range="range">
+          第 {{ range[0] }}-{{ range[1] }} 条 / 共 {{ total }} 条
+        </ng-template>
+      }
+    </nz-card>
+  } @else {
+    <nz-card class="panmi-card" [nzBordered]="false">
+      <div class="empty-state">输入关键词后开始搜索。</div>
+    </nz-card>
+  }
+</section>

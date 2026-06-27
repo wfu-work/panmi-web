@@ -1,0 +1,72 @@
+<section class="settings-page">
+  <div class="page-heading">
+    <title-label title="系统配置" description="维护 Panmi 后端高级配置。" />
+    <div class="page-actions">
+      <button nz-button [nzLoading]="loading" (click)="load()">
+        <i nz-icon nzType="reload"></i>
+        刷新
+      </button>
+      <button nz-button nzType="primary" [nzLoading]="saving" (click)="save()">
+        <i nz-icon nzType="save"></i>
+        保存
+      </button>
+    </div>
+  </div>
+
+  @if (loadError) {
+    <nz-alert nzType="warning" [nzMessage]="loadError" nzShowIcon />
+  }
+
+  <nz-spin [nzSpinning]="loading">
+    <nz-card class="settings-card" [nzBordered]="false">
+      <form nz-form class="settings-form" [formGroup]="form">
+        <div class="form-grid">
+          <se-container nzLayout="vertical" col="1" gutter="0">
+            <se label="配置键" required error="请输入配置键">
+              <input nz-input formControlName="key" placeholder="例如 panmi.runtime" />
+            </se>
+          </se-container>
+
+          <div class="meta-panel">
+            <div>
+              <span>配置类型</span>
+              <strong>{{ valueKind() }}</strong>
+            </div>
+            <div>
+              <span>最近更新</span>
+              <strong>{{ formatTime(config?.updateTime || config?.createTime) }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="配置值" required error="请输入配置值">
+            <textarea
+              nz-input
+              rows="18"
+              formControlName="value"
+              spellcheck="false"
+              placeholder='{"search":{"timeoutMs":8000}}'
+            ></textarea>
+          </se>
+        </se-container>
+
+        <div class="form-actions">
+          <button nz-button type="button" (click)="formatJson()">
+            <i nz-icon nzType="code"></i>
+            格式化 JSON
+          </button>
+          <button nz-button type="button" (click)="resetForm()">重置</button>
+          <button nz-button nzType="primary" type="button" [nzLoading]="saving" (click)="save()">
+            <i nz-icon nzType="save"></i>
+            保存配置
+          </button>
+        </div>
+      </form>
+    </nz-card>
+
+    @if (!config && !loading) {
+      <div class="empty-state">暂无已保存配置，保存后将创建第一条系统配置。</div>
+    }
+  </nz-spin>
+</section>

@@ -1,0 +1,110 @@
+<section class="dashboard-page">
+  <div class="page-heading">
+    <title-label
+      title="工作台"
+      description="总览 Panmi 搜索、插件、频道、网盘类型与缓存运行状态。"
+    />
+    <div class="page-actions">
+      <span class="refresh-chip">更新 {{ formatTime(lastUpdated) }}</span>
+      <button nz-button nzType="primary" [nzLoading]="loading" (click)="refresh()">
+        <i nz-icon nzType="reload"></i>
+        刷新
+      </button>
+    </div>
+  </div>
+
+  @if (loadError) {
+    <nz-alert nzType="warning" [nzMessage]="loadError" nzShowIcon />
+  }
+
+  <div class="metric-grid">
+    <nz-card class="metric-card" [nzBordered]="false">
+      <span>频道来源</span>
+      <strong>{{ overview?.channels?.total ?? '-' }}</strong>
+      <em
+        >{{ overview?.channels?.enabled ?? 0 }} 启用 ·
+        {{ overview?.channels?.disabled ?? 0 }} 禁用</em
+      >
+    </nz-card>
+    <nz-card class="metric-card" [nzBordered]="false">
+      <span>搜索插件</span>
+      <strong>{{ overview?.plugins?.total ?? '-' }}</strong>
+      <em
+        >{{ overview?.plugins?.ok ?? 0 }} 正常 · {{ overview?.plugins?.circuit_open ?? 0 }} 熔断</em
+      >
+    </nz-card>
+    <nz-card class="metric-card" [nzBordered]="false">
+      <span>网盘类型</span>
+      <strong>{{ overview?.cloud_disks?.total ?? '-' }}</strong>
+      <em
+        >{{ overview?.cloud_disks?.enabled ?? 0 }} 启用 ·
+        {{ overview?.cloud_disks?.disabled ?? 0 }} 禁用</em
+      >
+    </nz-card>
+    <nz-card class="metric-card" [nzBordered]="false">
+      <span>系统版本</span>
+      <strong>{{ overview?.runtime?.version || '-' }}</strong>
+      <em>后端运行版本</em>
+    </nz-card>
+  </div>
+
+  <div class="quick-grid">
+    @for (item of quickActions; track item.title) {
+      <a class="quick-action" [routerLink]="item.link">
+        <span><i nz-icon [nzType]="item.icon"></i></span>
+        <strong>{{ item.title }}</strong>
+        <em>{{ item.desc }}</em>
+      </a>
+    }
+  </div>
+
+  <div class="dashboard-layout">
+    <nz-card class="dashboard-card" [nzBordered]="false">
+      <div class="card-heading">
+        <div>
+          <h2>缓存状态</h2>
+          <span>搜索缓存和链接检测缓存的当前占用。</span>
+        </div>
+        <a nz-button nzType="link" routerLink="/system/cache">缓存管理</a>
+      </div>
+      <div class="cache-grid">
+        <div>
+          <strong>搜索缓存</strong>
+          <span>{{ overview?.cache?.search?.items ?? 0 }} 条</span>
+          <em>{{ overview?.cache?.search?.expired ?? 0 }} 已过期</em>
+          <small>{{ nextExpire(overview?.cache?.search?.next_expire) }}</small>
+        </div>
+        <div>
+          <strong>链接检测缓存</strong>
+          <span>{{ overview?.cache?.checker?.items ?? 0 }} 条</span>
+          <em>{{ overview?.cache?.checker?.expired ?? 0 }} 已过期</em>
+          <small>{{ nextExpire(overview?.cache?.checker?.next_expire) }}</small>
+        </div>
+      </div>
+    </nz-card>
+
+    <nz-card class="dashboard-card" [nzBordered]="false">
+      <div class="card-heading">
+        <div>
+          <h2>插件健康</h2>
+          <span>运行时插件状态分布，帮助快速定位异常来源。</span>
+        </div>
+        <a nz-button nzType="link" routerLink="/plugins">插件管理</a>
+      </div>
+      <div class="status-list">
+        <div>
+          <span>正常</span><strong>{{ overview?.plugins?.ok ?? 0 }}</strong>
+        </div>
+        <div>
+          <span>异常</span><strong>{{ overview?.plugins?.error ?? 0 }}</strong>
+        </div>
+        <div>
+          <span>熔断</span><strong>{{ overview?.plugins?.circuit_open ?? 0 }}</strong>
+        </div>
+        <div>
+          <span>未知</span><strong>{{ overview?.plugins?.unknown ?? 0 }}</strong>
+        </div>
+      </div>
+    </nz-card>
+  </div>
+</section>

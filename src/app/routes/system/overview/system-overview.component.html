@@ -1,0 +1,130 @@
+<section class="system-page">
+  <div class="page-heading">
+    <title-label title="系统概览" description="查看 Panmi 后端运行版本、资源配置数量和缓存状态。" />
+    <div class="page-actions">
+      <span class="refresh-chip">更新 {{ formatUpdated(lastUpdated) }}</span>
+      <button nz-button nzType="primary" [nzLoading]="loading" (click)="load()">
+        <i nz-icon nzType="reload"></i>
+        刷新
+      </button>
+    </div>
+  </div>
+
+  @if (loadError) {
+    <nz-alert nzType="warning" [nzMessage]="loadError" nzShowIcon />
+  }
+
+  <nz-spin [nzSpinning]="loading">
+    @if (overview) {
+      <div class="overview-grid">
+        <nz-card class="overview-card" [nzBordered]="false">
+          <div class="card-title">
+            <span>频道来源</span>
+            <a routerLink="/channels">管理</a>
+          </div>
+          <strong>{{ overview.channels.total }}</strong>
+          <em>{{ overview.channels.enabled }} 启用 · {{ overview.channels.disabled }} 禁用</em>
+          <nz-progress
+            [nzPercent]="percent(overview.channels.enabled, overview.channels.total)"
+            [nzShowInfo]="false"
+          />
+        </nz-card>
+
+        <nz-card class="overview-card" [nzBordered]="false">
+          <div class="card-title">
+            <span>搜索插件</span>
+            <a routerLink="/plugins">管理</a>
+          </div>
+          <strong>{{ overview.plugins.total }}</strong>
+          <em>{{ overview.plugins.ok }} 正常 · {{ pluginRiskCount() }} 需关注</em>
+          <nz-progress
+            [nzPercent]="percent(overview.plugins.ok, overview.plugins.total)"
+            [nzShowInfo]="false"
+            [nzStatus]="pluginRiskCount() > 0 ? 'exception' : 'success'"
+          />
+        </nz-card>
+
+        <nz-card class="overview-card" [nzBordered]="false">
+          <div class="card-title">
+            <span>网盘类型</span>
+            <a routerLink="/cloud-disks">管理</a>
+          </div>
+          <strong>{{ overview.cloud_disks.total }}</strong>
+          <em
+            >{{ overview.cloud_disks.enabled }} 启用 · {{ overview.cloud_disks.disabled }} 禁用</em
+          >
+          <nz-progress
+            [nzPercent]="percent(overview.cloud_disks.enabled, overview.cloud_disks.total)"
+            [nzShowInfo]="false"
+          />
+        </nz-card>
+
+        <nz-card class="overview-card" [nzBordered]="false">
+          <div class="card-title">
+            <span>后端版本</span>
+            <a routerLink="/system/settings">配置</a>
+          </div>
+          <strong>{{ overview.runtime.version || '-' }}</strong>
+          <em>Panmi API</em>
+          <div class="version-line">运行状态已连接</div>
+        </nz-card>
+      </div>
+
+      <div class="detail-grid mt-md">
+        <nz-card class="detail-card" [nzBordered]="false">
+          <div class="section-heading">
+            <div>
+              <strong>插件健康</strong>
+              <span>按后端健康状态聚合。</span>
+            </div>
+            <a nz-button nzType="link" routerLink="/plugins">查看插件</a>
+          </div>
+          <div class="status-grid">
+            <div class="status-item ok">
+              <span>正常</span>
+              <strong>{{ overview.plugins.ok }}</strong>
+            </div>
+            <div class="status-item error">
+              <span>异常</span>
+              <strong>{{ overview.plugins.error }}</strong>
+            </div>
+            <div class="status-item warning">
+              <span>熔断</span>
+              <strong>{{ overview.plugins.circuit_open }}</strong>
+            </div>
+            <div class="status-item muted">
+              <span>未知</span>
+              <strong>{{ overview.plugins.unknown }}</strong>
+            </div>
+          </div>
+        </nz-card>
+
+        <nz-card class="detail-card" [nzBordered]="false">
+          <div class="section-heading">
+            <div>
+              <strong>缓存状态</strong>
+              <span>搜索缓存与链接检测缓存占用。</span>
+            </div>
+            <a nz-button nzType="link" routerLink="/system/cache">缓存管理</a>
+          </div>
+          <div class="cache-list">
+            <div>
+              <span>搜索缓存</span>
+              <strong>{{ overview.cache.search.items }} 条</strong>
+              <em>{{ overview.cache.search.expired }} 已过期</em>
+              <small>{{ formatExpire(overview.cache.search.next_expire) }}</small>
+            </div>
+            <div>
+              <span>链接检测缓存</span>
+              <strong>{{ overview.cache.checker.items }} 条</strong>
+              <em>{{ overview.cache.checker.expired }} 已过期</em>
+              <small>{{ formatExpire(overview.cache.checker.next_expire) }}</small>
+            </div>
+          </div>
+        </nz-card>
+      </div>
+    } @else if (!loading) {
+      <div class="empty-state">暂无系统概览数据。</div>
+    }
+  </nz-spin>
+</section>

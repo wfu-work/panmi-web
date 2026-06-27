@@ -1,0 +1,256 @@
+<section class="resource-page">
+  <div class="page-heading">
+    <title-label title="频道管理" description="维护 TG、QQ、微博、RSS、Web 等资源频道来源。" />
+    <div class="page-actions">
+      <button nz-button [nzLoading]="loading" (click)="load()">
+        <i nz-icon nzType="reload"></i>
+        刷新
+      </button>
+      <button nz-button nzType="primary" (click)="openCreate()">
+        <i nz-icon nzType="plus"></i>
+        新建频道
+      </button>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <nz-card class="stat-card" [nzBordered]="false">
+      <span>总数</span>
+      <strong>{{ stats?.total ?? '-' }}</strong>
+    </nz-card>
+    <nz-card class="stat-card" [nzBordered]="false">
+      <span>启用</span>
+      <strong>{{ stats?.enabled ?? '-' }}</strong>
+    </nz-card>
+    <nz-card class="stat-card" [nzBordered]="false">
+      <span>禁用</span>
+      <strong>{{ stats?.disabled ?? '-' }}</strong>
+    </nz-card>
+  </div>
+
+  <nz-card class="resource-card" [nzBordered]="false">
+    <div class="filter-panel">
+      <div class="filter-heading">
+        <div>
+          <strong>筛选频道</strong>
+          <span>按名称、编码、类型、地址或采集游标定位频道。</span>
+        </div>
+        <span class="result-chip">共 {{ total }} 条</span>
+      </div>
+
+      <div class="query-bar">
+        <input
+          nz-input
+          [(ngModel)]="q.keyword"
+          placeholder="搜索名称、编码、地址或错误信息"
+          (keydown.enter)="search()"
+        />
+        <nz-select [(ngModel)]="q.type" nzPlaceHolder="全部类型" (ngModelChange)="search()">
+          <nz-option nzValue="" nzLabel="全部类型" />
+          @for (option of typeOptions; track option.value) {
+            <nz-option [nzValue]="option.value" [nzLabel]="option.label" />
+          }
+        </nz-select>
+        <nz-select [(ngModel)]="q.status" nzPlaceHolder="全部状态" (ngModelChange)="search()">
+          <nz-option nzValue="" nzLabel="全部状态" />
+          <nz-option nzValue="enabled" nzLabel="启用" />
+          <nz-option nzValue="disabled" nzLabel="禁用" />
+        </nz-select>
+        <div class="query-actions">
+          <button nz-button nzType="primary" (click)="search()">
+            <i nz-icon nzType="search"></i>
+            搜索
+          </button>
+          <button nz-button (click)="resetQuery()">重置</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="batch-bar">
+      <label
+        nz-checkbox
+        [ngModel]="pageChecked()"
+        [nzIndeterminate]="pageIndeterminate()"
+        (ngModelChange)="togglePageSelection($event)"
+      >
+        本页全选
+      </label>
+      <span>已选 {{ selectedCount() }} 个</span>
+      <button
+        nz-button
+        nzSize="small"
+        [disabled]="selectedCount() === 0"
+        (click)="batchUpdateEnabled(true)"
+      >
+        <i nz-icon nzType="check-circle"></i>
+        批量启用
+      </button>
+      <button
+        nz-button
+        nzSize="small"
+        [disabled]="selectedCount() === 0"
+        (click)="batchUpdateEnabled(false)"
+      >
+        <i nz-icon nzType="stop"></i>
+        批量禁用
+      </button>
+    </div>
+
+    <div class="table-like">
+      @for (item of items; track item.guid) {
+        <article>
+          <label
+            nz-checkbox
+            [ngModel]="isSelected(item.guid)"
+            (ngModelChange)="toggleSelection(item.guid, $event)"
+          ></label>
+          <div class="item-main">
+            <div class="item-title">
+              <div class="item-heading">
+                <strong>{{ item.name || item.code }}</strong>
+                <nz-tag [nzColor]="typeTagColor(item.type)">{{ typeLabel(item.type) }}</nz-tag>
+              </div>
+              <span class="status-pill" [class.status-off]="!item.enabled">{{
+                item.enabled ? '启用' : '禁用'
+              }}</span>
+            </div>
+            <div class="item-meta">
+              <span>{{ item.code }}</span>
+              <span>排序 {{ item.sort ?? 0 }}</span>
+              <span>间隔 {{ item.fetchIntervalMinutes ?? 0 }} 分钟</span>
+            </div>
+            <div class="item-url">{{ item.url || '-' }}</div>
+            @if (item.lastError) {
+              <div class="error-text">{{ item.lastError }}</div>
+            }
+          </div>
+          <div class="item-side">
+            <span>{{ formatTime(item.updateTime) }}</span>
+            <div class="item-actions">
+              <button nz-button nzSize="small" type="button" (click)="toggleEnabled(item)">
+                <i nz-icon [nzType]="item.enabled ? 'pause-circle' : 'play-circle'"></i>
+                {{ item.enabled ? '禁用' : '启用' }}
+              </button>
+              <button nz-button nzSize="small" type="button" (click)="openEdit(item)">
+                <i nz-icon nzType="edit"></i>
+                编辑
+              </button>
+              <button
+                nz-button
+                nzDanger
+                nzSize="small"
+                type="button"
+                nz-popconfirm
+                nzPopconfirmTitle="确认删除该频道？"
+                nzPopconfirmPlacement="topRight"
+                (nzOnConfirm)="remove(item)"
+              >
+                <i nz-icon nzType="delete"></i>
+                删除
+              </button>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <div class="empty-state">暂无频道数据。</div>
+      }
+    </div>
+
+    @if (total > 0) {
+      <div class="pager">
+        <nz-pagination
+          [nzPageIndex]="q.page"
+          [nzPageSize]="q.size"
+          [nzTotal]="total"
+          [nzPageSizeOptions]="pageSizeOptions"
+          nzShowSizeChanger
+          nzShowQuickJumper
+          [nzShowTotal]="totalTemplate"
+          (nzPageIndexChange)="pageChange($event)"
+          (nzPageSizeChange)="pageSizeChange($event)"
+        />
+      </div>
+      <ng-template #totalTemplate let-total>共 {{ total }} 条</ng-template>
+    }
+  </nz-card>
+
+  <nz-drawer
+    [nzVisible]="drawerVisible"
+    [nzTitle]="editing ? '编辑频道' : '新建频道'"
+    [nzWidth]="560"
+    (nzOnClose)="closeDrawer()"
+  >
+    <ng-container *nzDrawerContent>
+      <form nz-form class="drawer-form" [formGroup]="form">
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="编码" required error="请输入频道编码">
+            <input nz-input formControlName="code" placeholder="例如 tgsearchers6" />
+          </se>
+        </se-container>
+
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="名称" required error="请输入频道名称">
+            <input nz-input formControlName="name" placeholder="频道展示名称" />
+          </se>
+        </se-container>
+
+        <se-container class="form-grid" nzLayout="vertical" col="1" gutter="0">
+          <se label="类型" required>
+            <nz-select formControlName="type">
+              @for (option of typeOptions; track option.value) {
+                <nz-option [nzValue]="option.value" [nzLabel]="option.label" />
+              }
+            </nz-select>
+          </se>
+
+          <se label="排序">
+            <nz-input-number formControlName="sort" [nzMin]="0" [nzPrecision]="0" />
+          </se>
+        </se-container>
+
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="地址">
+            <input nz-input formControlName="url" placeholder="频道地址或来源标识" />
+          </se>
+        </se-container>
+
+        <se-container class="form-grid" nzLayout="vertical" col="1" gutter="0">
+          <se label="采集间隔">
+            <nz-input-number formControlName="fetchIntervalMinutes" [nzMin]="0" [nzPrecision]="0" />
+          </se>
+
+          <se label="默认来源">
+            <input nz-input formControlName="seedSource" placeholder="telegram / qq / weibo" />
+          </se>
+        </se-container>
+
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="增量游标">
+            <input nz-input formControlName="lastCursor" />
+          </se>
+        </se-container>
+
+        <se-container nzLayout="vertical" col="1" gutter="0">
+          <se label="扩展配置">
+            <textarea
+              nz-input
+              rows="5"
+              formControlName="config"
+              placeholder='{"limit": 100}'
+            ></textarea>
+          </se>
+        </se-container>
+
+        <div class="drawer-switch">
+          <span>启用频道</span>
+          <nz-switch formControlName="enabled" />
+        </div>
+      </form>
+
+      <div class="drawer-actions">
+        <button nz-button (click)="closeDrawer()">取消</button>
+        <button nz-button nzType="primary" [nzLoading]="saving" (click)="save()">保存</button>
+      </div>
+    </ng-container>
+  </nz-drawer>
+</section>

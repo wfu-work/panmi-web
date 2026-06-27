@@ -1,0 +1,59 @@
+<section class="panmi-page">
+  <title-label
+    title="链接检测"
+    description="批量检测分享链接状态，首期支持阿里云盘和夸克网盘探测。"
+  />
+
+  <nz-card class="panmi-card" [nzBordered]="false">
+    <form nz-form class="checker-form" [formGroup]="form" (ngSubmit)="submit()">
+      <se-container nzLayout="vertical" col="1">
+        <se class="url-field" [hideLabel]="true" error="请输入需要检测的链接">
+          <textarea
+            nz-input
+            formControlName="urls"
+            rows="7"
+            placeholder="每行一个链接，例如 https://pan.quark.cn/s/..."
+          ></textarea>
+        </se>
+      </se-container>
+
+      <se-container class="form-row" nzLayout="vertical" col="1">
+        <se label="网盘类型">
+          <input nz-input formControlName="diskType" placeholder="可留空自动识别" />
+        </se>
+        <se label="代理 URL">
+          <input nz-input formControlName="proxyUrl" placeholder="可选" />
+        </se>
+        <se [hideLabel]="true">
+          <label nz-checkbox formControlName="refresh">刷新缓存</label>
+        </se>
+        <se [hideLabel]="true">
+          <button nz-button nzType="primary" [nzLoading]="loading">
+            <i nz-icon nzType="safety-certificate"></i>
+            检测
+          </button>
+        </se>
+      </se-container>
+    </form>
+  </nz-card>
+
+  @if (results.length > 0) {
+    <nz-card class="panmi-card" [nzBordered]="false">
+      <div class="result-list">
+        @for (item of results; track item.url) {
+          <article class="result-item">
+            <div>
+              <strong>{{ item.disk_type || '-' }}</strong>
+              <span>{{ item.status }}</span>
+            </div>
+            <p>{{ item.url }}</p>
+            <em
+              >{{ item.message || '无检测消息' }} · 缓存
+              {{ item.cache_hit ? '命中' : '未命中' }}</em
+            >
+          </article>
+        }
+      </div>
+    </nz-card>
+  }
+</section>
