@@ -55,6 +55,9 @@ export class SearchComponent implements OnInit {
   protected readonly sourceOptions: SourceOption[] = [
     { label: '插件', value: 'plugin' },
     { label: '频道', value: 'channel' },
+    { label: 'TG频道', value: 'telegram' },
+    { label: 'QQ频道', value: 'qq' },
+    { label: '微博', value: 'weibo' },
     { label: '本地索引', value: 'index' },
   ];
 

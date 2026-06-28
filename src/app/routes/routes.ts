@@ -1,13 +1,27 @@
 import { Routes } from '@angular/router';
 import { startPageGuard } from '@core';
 
-import { LayoutBasic } from '../layout';
+import { LayoutBasic, LayoutBlank } from '../layout';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { GuideComponent } from './guide/guide.component';
 
 export const routes: Routes = [
   {
     path: '',
+    component: LayoutBlank,
+    canActivate: [],
+    data: { title: '盘搜' },
+    children: [
+      { path: '', redirectTo: 'public', pathMatch: 'full' },
+      {
+        path: 'public',
+        loadChildren: () => import('./public/routes').then((m) => m.routes),
+        data: { title: '公开搜索' },
+      },
+    ],
+  },
+  {
+    path: 'admin',
     component: LayoutBasic,
     canActivate: [startPageGuard],
     data: { title: '盘搜' },

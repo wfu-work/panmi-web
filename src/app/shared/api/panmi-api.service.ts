@@ -3,7 +3,12 @@ import { _HttpClient } from '@delon/theme';
 import {
   ChannelSource,
   BatchEnabledRequest,
+  BatchGuidRequest,
   BatchUpdateResponse,
+  ChannelFetchRequest,
+  ChannelFetchSummary,
+  ChannelImportRequest,
+  ChannelImportResponse,
   CheckLinksRequest,
   CheckLinksResponse,
   ClearCacheResponse,
@@ -99,6 +104,32 @@ export class PanmiApiService {
     return this.http.put<BatchUpdateResponse>('/channels/batch/enabled', payload);
   }
 
+  fetchChannels(payload: ChannelFetchRequest): Observable<ChannelFetchSummary> {
+    return this.http.post<ChannelFetchSummary>('/channels/fetch', payload);
+  }
+
+  fetchChannel(guid: string, payload: ChannelFetchRequest = {}): Observable<ChannelFetchSummary> {
+    return this.http.post<ChannelFetchSummary>(`/channels/fetch/${guid}`, payload);
+  }
+
+  importChannelMessages(payload: ChannelImportRequest): Observable<ChannelImportResponse> {
+    return this.http.post<ChannelImportResponse>('/channels/import', payload);
+  }
+
+  importChannelMessagesByGuid(
+    guid: string,
+    payload: ChannelImportRequest,
+  ): Observable<ChannelImportResponse> {
+    return this.http.post<ChannelImportResponse>(`/channels/import/${guid}`, payload);
+  }
+
+  webhookChannelMessagesByGuid(
+    guid: string,
+    payload: ChannelImportRequest,
+  ): Observable<ChannelImportResponse> {
+    return this.http.post<ChannelImportResponse>(`/channels/webhook/${guid}`, payload);
+  }
+
   plugins(query?: PageQuery): Observable<PageResult<SearchPlugin>> {
     return this.http.get<PageResult<SearchPlugin>>('/plugins/list', query);
   }
@@ -129,6 +160,14 @@ export class PanmiApiService {
 
   batchUpdatePluginsEnabled(payload: BatchEnabledRequest): Observable<BatchUpdateResponse> {
     return this.http.put<BatchUpdateResponse>('/plugins/batch/enabled', payload);
+  }
+
+  resetPluginHealth(guid: string): Observable<BatchUpdateResponse> {
+    return this.http.put<BatchUpdateResponse>(`/plugins/${guid}/reset-health`, {});
+  }
+
+  batchResetPluginsHealth(payload: BatchGuidRequest): Observable<BatchUpdateResponse> {
+    return this.http.put<BatchUpdateResponse>('/plugins/batch/reset-health', payload);
   }
 
   cloudDisks(query?: PageQuery): Observable<PageResult<CloudDiskType>> {

@@ -80,6 +80,16 @@
         nz-button
         nzSize="small"
         [disabled]="selectedCount() === 0"
+        [nzLoading]="loading"
+        (click)="batchFetch()"
+      >
+        <i nz-icon nzType="cloud-download"></i>
+        批量采集
+      </button>
+      <button
+        nz-button
+        nzSize="small"
+        [disabled]="selectedCount() === 0"
         (click)="batchUpdateEnabled(true)"
       >
         <i nz-icon nzType="check-circle"></i>
@@ -127,6 +137,16 @@
           <div class="item-side">
             <span>{{ formatTime(item.updateTime) }}</span>
             <div class="item-actions">
+              <button
+                nz-button
+                nzSize="small"
+                type="button"
+                [nzLoading]="loading"
+                (click)="fetchChannel(item)"
+              >
+                <i nz-icon nzType="cloud-download"></i>
+                采集
+              </button>
               <button nz-button nzSize="small" type="button" (click)="toggleEnabled(item)">
                 <i nz-icon [nzType]="item.enabled ? 'pause-circle' : 'play-circle'"></i>
                 {{ item.enabled ? '禁用' : '启用' }}
@@ -236,7 +256,7 @@
               nz-input
               rows="5"
               formControlName="config"
-              placeholder='{"limit": 100}'
+              [placeholder]="configPlaceholder()"
             ></textarea>
           </se>
         </se-container>

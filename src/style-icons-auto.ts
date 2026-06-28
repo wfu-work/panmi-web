@@ -80,11 +80,13 @@ import {
   ProfileOutline,
   ClearOutline,
   CodeOutline,
+  CloudDownloadOutline,
 } from '@ant-design/icons-angular/icons';
 
 export const ICONS_AUTO = [
   HomeOutline,
   CodeOutline,
+  CloudDownloadOutline,
   DownloadOutline,
   ClearOutline,
   ProfileOutline,

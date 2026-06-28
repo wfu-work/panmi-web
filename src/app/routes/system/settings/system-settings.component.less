@@ -28,6 +28,7 @@
 }
 
 .settings-card,
+.proxy-panel,
 .empty-state {
   border: 1px solid #edf1f7;
   border-radius: 8px;
@@ -51,6 +52,26 @@
   gap: 10px;
 }
 
+.proxy-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  background: #fbfcff;
+}
+
+.proxy-switch {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.proxy-switch > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
 .meta-panel > div,
 .empty-state {
   border-radius: 8px;
@@ -65,13 +86,19 @@
 }
 
 .meta-panel span,
+.proxy-switch span,
 .empty-state {
   color: #667085;
 }
 
+.proxy-switch strong,
 .meta-panel strong {
   color: #1f2a3d;
   overflow-wrap: anywhere;
+}
+
+.proxy-panel input[nz-input] {
+  width: 100%;
 }
 
 textarea[nz-input] {

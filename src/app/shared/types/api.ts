@@ -33,6 +33,10 @@ export interface BatchEnabledRequest extends EnabledRequest {
   guids: string[];
 }
 
+export interface BatchGuidRequest {
+  guids: string[];
+}
+
 export interface BatchUpdateResponse {
   updated: number;
 }

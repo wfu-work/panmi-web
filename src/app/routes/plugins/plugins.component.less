@@ -58,7 +58,7 @@
 .batch-bar,
 .item-meta,
 .item-side,
-.item-url,
+.item-url-row,
 .empty-state {
   color: #667085;
 }
@@ -130,9 +130,21 @@
   font-size: 12px;
 }
 
-.item-url,
+.item-url-row,
 .error-text {
   overflow-wrap: anywhere;
+}
+
+.item-url-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.plugin-address {
+  color: #2563eb;
+  word-break: break-all;
 }
 
 .error-text {

@@ -108,6 +108,28 @@
       </div>
     </div>
 
+    @if (response.diagnostics) {
+      <div class="diagnostics-strip">
+        <span
+          >插件 {{ response.diagnostics.plugin_success }}/{{
+            response.diagnostics.plugin_total
+          }}</span
+        >
+        <span>插件失败 {{ response.diagnostics.plugin_failed }}</span>
+        <span
+          >频道 {{ response.diagnostics.channel_fetched }}/{{
+            response.diagnostics.channel_total
+          }}</span
+        >
+        <span>频道入库 {{ response.diagnostics.channel_indexed }}</span>
+        <span>频道失败 {{ response.diagnostics.channel_failed }}</span>
+        <span>索引 {{ response.diagnostics.index_raw_results }}</span>
+        <span>原始 {{ response.diagnostics.raw_results }}</span>
+        <span>识别 {{ response.diagnostics.linked_results }}</span>
+        <span>网盘规则 {{ response.diagnostics.disk_rule_count }}</span>
+      </div>
+    }
+
     @if (mergedGroups().length > 0) {
       <nz-card class="panmi-card" [nzBordered]="false">
         <div class="section-heading">

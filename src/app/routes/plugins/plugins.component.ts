@@ -251,6 +251,25 @@ export class PluginsComponent implements OnInit {
     });
   }
 
+  protected resetHealth(item: SearchPlugin): void {
+    this.loading = true;
+    this.pluginsService
+      .resetHealth(item.guid)
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.message.success(`${item.name || item.code} 已重置健康状态`);
+          this.load();
+        },
+        error: (err) => this.message.error(err?.msg || err?.message || '重置插件健康状态失败'),
+      });
+  }
+
   protected batchUpdateEnabled(enabled: boolean): void {
     const guids = [...this.selectedGuids];
     if (guids.length === 0) {
@@ -273,6 +292,17 @@ export class PluginsComponent implements OnInit {
         },
         error: (err) => this.message.error(err?.msg || err?.message || '批量更新插件失败'),
       });
+  }
+
+  protected batchResetHealth(): void {
+    this.resetHealthByGuids([...this.selectedGuids], '请先选择插件', '已重置');
+  }
+
+  protected resetCircuitOpen(): void {
+    const guids = this.rawItems
+      .filter((item) => item.healthStatus === 'circuit_open')
+      .map((item) => item.guid);
+    this.resetHealthByGuids(guids, '当前没有熔断插件', '已重置熔断插件');
   }
 
   protected toggleSelection(guid: string, checked: boolean): void {
@@ -387,6 +417,30 @@ export class PluginsComponent implements OnInit {
     return metadata.description || '按插件提供的配置项填写。高级字段通常可以留空。';
   }
 
+  protected pluginAddress(item: SearchPlugin): string {
+    const config = this.parseConfigValues(item.config);
+    const configuredEndpoint = this.stringValue(config['endpoint']);
+    if (configuredEndpoint && !configuredEndpoint.startsWith('builtin:')) {
+      return configuredEndpoint;
+    }
+
+    const metadata = this.metadataFor(item.code);
+    const endpointField = metadata?.schema?.find((field) => field.key === 'endpoint');
+    const builtinEndpoint = this.stringValue(endpointField?.default || endpointField?.placeholder);
+    if (builtinEndpoint && !builtinEndpoint.startsWith('builtin:')) {
+      return builtinEndpoint;
+    }
+
+    return metadata?.homepage || '';
+  }
+
+  protected pluginAddressHref(address: string): string {
+    if (!/^https?:\/\//i.test(address)) {
+      return '#';
+    }
+    return address.replace(/\{(?:kw|keyword)\}|{{(?:kw|keyword)}}|%s/g, '');
+  }
+
   protected entryChange(): void {
     const code = this.form.controls.code.value.trim();
     const entry = this.form.controls.entry.value.trim();
@@ -403,6 +457,7 @@ export class PluginsComponent implements OnInit {
         item.code,
         item.name,
         item.entry,
+        this.pluginAddress(item),
         item.seedSource,
         item.healthStatus,
         item.lastError,
@@ -464,7 +519,7 @@ export class PluginsComponent implements OnInit {
 
   private defaultConfigValues(entry: string): Record<string, unknown> {
     const code = entry.replace(/^builtin:/, '').trim();
-    const metadata = (this.pluginMetadata ?? []).find((item) => item.code === code);
+    const metadata = this.metadataFor(code);
     const values: Record<string, unknown> = {};
     for (const field of metadata?.schema ?? []) {
       if (field.default !== undefined) {
@@ -519,6 +574,30 @@ export class PluginsComponent implements OnInit {
     return true;
   }
 
+  private resetHealthByGuids(guids: string[], emptyMessage: string, successPrefix: string): void {
+    if (guids.length === 0) {
+      this.message.warning(emptyMessage);
+      return;
+    }
+    this.loading = true;
+    this.pluginsService
+      .batchResetHealth({ guids })
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (res) => {
+          this.message.success(`${successPrefix} ${res.updated} 个插件`);
+          this.selectedGuids.clear();
+          this.load();
+        },
+        error: (err) => this.message.error(err?.msg || err?.message || '批量重置插件健康状态失败'),
+      });
+  }
+
   private parseJsonField(value: string): { ok: boolean; value?: unknown } {
     const text = value.trim();
     if (!text) {
@@ -534,5 +613,13 @@ export class PluginsComponent implements OnInit {
   private hasConfigValue(key: string): boolean {
     const value = this.configValues[key];
     return value !== undefined && value !== null && value !== '';
+  }
+
+  private metadataFor(code: string): PluginMetadata | undefined {
+    return (this.pluginMetadata ?? []).find((item) => item.code === code);
+  }
+
+  private stringValue(value: unknown): string {
+    return typeof value === 'string' ? value.trim() : '';
   }
 }

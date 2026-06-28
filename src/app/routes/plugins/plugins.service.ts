@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { PanmiApiService } from '@shared';
 import {
   BatchEnabledRequest,
+  BatchGuidRequest,
   BatchUpdateResponse,
   PageQuery,
   PageResult,
@@ -49,5 +50,13 @@ export class PluginsService {
 
   batchUpdateEnabled(payload: BatchEnabledRequest): Observable<BatchUpdateResponse> {
     return this.api.batchUpdatePluginsEnabled(payload);
+  }
+
+  resetHealth(guid: string): Observable<BatchUpdateResponse> {
+    return this.api.resetPluginHealth(guid);
+  }
+
+  batchResetHealth(payload: BatchGuidRequest): Observable<BatchUpdateResponse> {
+    return this.api.batchResetPluginsHealth(payload);
   }
 }

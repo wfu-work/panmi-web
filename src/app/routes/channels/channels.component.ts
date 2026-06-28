@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { SHARED_IMPORTS, TitleLabelComponent } from '@shared';
-import { ChannelSource, ResourceStats } from '@shared/types/panmi';
+import { ChannelFetchSummary, ChannelSource, ResourceStats } from '@shared/types/panmi';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { finalize, forkJoin, switchMap } from 'rxjs';
 
@@ -257,6 +257,49 @@ export class ChannelsComponent implements OnInit {
       });
   }
 
+  protected fetchChannel(item: ChannelSource): void {
+    this.loading = true;
+    this.channelsService
+      .fetchChannel(item.guid)
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (res) => {
+          this.showFetchResult(res);
+          this.load();
+        },
+        error: (err) => this.message.error(err?.msg || err?.message || '采集频道失败'),
+      });
+  }
+
+  protected batchFetch(): void {
+    const guids = [...this.selectedGuids];
+    if (guids.length === 0) {
+      this.message.warning('请先选择频道');
+      return;
+    }
+    this.loading = true;
+    this.channelsService
+      .fetchChannels({ guids })
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (res) => {
+          this.showFetchResult(res);
+          this.load();
+        },
+        error: (err) => this.message.error(err?.msg || err?.message || '批量采集频道失败'),
+      });
+  }
+
   protected toggleSelection(guid: string, checked: boolean): void {
     if (checked) {
       this.selectedGuids.add(guid);
@@ -318,6 +361,32 @@ export class ChannelsComponent implements OnInit {
       default:
         return 'default';
     }
+  }
+
+  protected configPlaceholder(): string {
+    const type = this.form.controls.type.value;
+    if (type === 'qq') {
+      return `{
+  "mode": "webhook",
+  "webhookSecret": "change-me",
+  "apiUrl": "https://your-service.example.com/panmi/qq/{code}",
+  "headers": { "Authorization": "Bearer xxx" },
+  "limit": 100
+}`;
+    }
+    if (type === 'weibo') {
+      return `{
+  "mode": "cookie",
+  "cookie": "SUB=xxx; SSOLoginState=xxx",
+  "referer": "https://m.weibo.cn/",
+  "limit": 100
+}`;
+    }
+    return `{
+  "limit": 100,
+  "pages": 2,
+  "proxyUrl": "http://127.0.0.1:7890"
+}`;
   }
 
   protected formatTime(value: number | undefined): string {
@@ -392,5 +461,14 @@ export class ChannelsComponent implements OnInit {
       this.message.error(`${label}不是合法 JSON`);
       return false;
     }
+  }
+
+  private showFetchResult(res: ChannelFetchSummary): void {
+    const content = `采集完成：频道 ${res.channels} 个，入库 ${res.indexed} 条，失败 ${res.failed} 个`;
+    if (res.failed > 0) {
+      this.message.warning(content);
+      return;
+    }
+    this.message.success(content);
   }
 }

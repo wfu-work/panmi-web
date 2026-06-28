@@ -13,6 +13,15 @@ import { finalize } from 'rxjs';
 
 import { SystemService } from '../system.service';
 
+interface RuntimeProxyConfig {
+  enabled: boolean;
+  url: string;
+}
+
+type RuntimeConfigValue = Record<string, unknown> & {
+  proxy?: Record<string, unknown> | null;
+};
+
 @Component({
   selector: 'app-system-settings',
   templateUrl: './system-settings.component.html',
@@ -35,6 +44,8 @@ export class SystemSettingsComponent implements OnInit {
     guid: [''],
     key: ['', [Validators.required]],
     value: ['', [Validators.required]],
+    proxyEnabled: [false],
+    proxyUrl: [''],
   });
 
   ngOnInit(): void {
@@ -69,10 +80,10 @@ export class SystemSettingsComponent implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    if (!this.validateJsonLikeValue()) {
+    const payload = this.buildPayload();
+    if (!payload) {
       return;
     }
-    const payload = this.buildPayload();
     this.saving = true;
     this.systemService
       .saveConfig(payload)
@@ -96,15 +107,16 @@ export class SystemSettingsComponent implements OnInit {
   }
 
   protected formatJson(): void {
-    const value = this.form.controls.value.value.trim();
-    if (!value) {
+    const config = this.parseRuntimeConfig(this.form.controls.value.value);
+    if (!config) {
+      this.message.error('配置值必须是合法 JSON 对象');
       return;
     }
-    try {
-      this.form.controls.value.setValue(JSON.stringify(JSON.parse(value), null, 2));
-    } catch {
-      this.message.error('配置值不是合法 JSON，无法格式化');
-    }
+    this.form.controls.value.setValue(JSON.stringify(this.mergeProxyConfig(config), null, 2));
+  }
+
+  protected proxyEnabled(): boolean {
+    return this.form.controls.proxyEnabled.value;
   }
 
   protected valueKind(): string {
@@ -134,37 +146,50 @@ export class SystemSettingsComponent implements OnInit {
   }
 
   private fillForm(config: SystemConfig | null): void {
+    const value = config?.value ?? this.defaultConfigValue();
+    const runtimeConfig = this.parseRuntimeConfig(value) ?? this.defaultRuntimeConfig();
+    const proxy = this.readProxyConfig(runtimeConfig);
     this.form.reset({
       guid: config?.guid ?? '',
       key: config?.key ?? 'panmi.runtime',
-      value: config?.value ?? this.defaultConfigValue(),
+      value: JSON.stringify({ ...runtimeConfig, proxy }, null, 2),
+      proxyEnabled: proxy.enabled,
+      proxyUrl: proxy.url,
     });
   }
 
-  private buildPayload(): SystemConfig {
+  private buildPayload(): SystemConfig | null {
     const value = this.form.getRawValue();
+    const runtimeConfig = this.parseRuntimeConfig(value.value);
+    if (!runtimeConfig) {
+      this.message.error('配置值必须是合法 JSON 对象');
+      return null;
+    }
+    const proxyUrl = value.proxyUrl.trim();
+    if (value.proxyEnabled && !proxyUrl) {
+      this.message.error('开启代理后请输入代理地址');
+      return null;
+    }
+    const mergedValue = JSON.stringify(
+      {
+        ...runtimeConfig,
+        proxy: {
+          enabled: value.proxyEnabled,
+          url: proxyUrl,
+        },
+      },
+      null,
+      2,
+    );
+    this.form.controls.value.setValue(mergedValue);
     const payload: SystemConfig = {
       key: value.key.trim(),
-      value: value.value.trim(),
+      value: mergedValue,
     };
     if (value.guid) {
       payload.guid = value.guid;
     }
     return payload;
-  }
-
-  private validateJsonLikeValue(): boolean {
-    const value = this.form.controls.value.value.trim();
-    if (!value || !this.looksLikeJson(value)) {
-      return true;
-    }
-    try {
-      JSON.parse(value);
-      return true;
-    } catch {
-      this.message.error('配置值看起来是 JSON，但格式不合法');
-      return false;
-    }
   }
 
   private looksLikeJson(value: string): boolean {
@@ -173,26 +198,68 @@ export class SystemSettingsComponent implements OnInit {
   }
 
   private defaultConfigValue(): string {
-    return JSON.stringify(
-      {
-        search: {
-          timeoutMs: 8000,
-          cacheTtlMinutes: 30,
-        },
-        checker: {
-          timeoutMs: 6000,
-          cacheTtlMinutes: 120,
-        },
-        proxy: {
-          enabled: false,
-          url: '',
-        },
-        auth: {
-          enabled: true,
-        },
+    return JSON.stringify(this.defaultRuntimeConfig(), null, 2);
+  }
+
+  private defaultRuntimeConfig(): RuntimeConfigValue {
+    return {
+      search: {
+        timeoutMs: 8000,
+        cacheTtlMinutes: 30,
       },
-      null,
-      2,
-    );
+      checker: {
+        timeoutMs: 6000,
+        cacheTtlMinutes: 120,
+      },
+      proxy: {
+        enabled: false,
+        url: '',
+      },
+      auth: {
+        enabled: true,
+      },
+    };
+  }
+
+  private parseRuntimeConfig(value: string): RuntimeConfigValue | null {
+    const text = value.trim();
+    if (!text) {
+      return this.defaultRuntimeConfig();
+    }
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (this.isRecord(parsed) && !Array.isArray(parsed)) {
+        return parsed;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  private mergeProxyConfig(config: RuntimeConfigValue): RuntimeConfigValue {
+    return {
+      ...config,
+      proxy: {
+        enabled: this.form.controls.proxyEnabled.value,
+        url: this.form.controls.proxyUrl.value.trim(),
+      },
+    };
+  }
+
+  private readProxyConfig(config: RuntimeConfigValue): RuntimeProxyConfig {
+    const proxy = this.isRecord(config.proxy) ? config.proxy : {};
+    return {
+      enabled: proxy['enabled'] === true,
+      url: this.stringValue(proxy['url'] ?? proxy['proxyUrl'] ?? proxy['proxy_url']),
+    };
+  }
+
+  private isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
+
+  private stringValue(value: unknown): string {
+    return typeof value === 'string' ? value : '';
   }
 }

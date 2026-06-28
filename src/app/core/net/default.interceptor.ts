@@ -79,7 +79,9 @@ function handleData(
       goTo(injector, `/exception/${ev.status}?url=${req.urlWithParams}`);
       break;
     case 500:
-      injector.get(NzNotificationService).error(`服务错误`, `服务不可用`);
+      if (!req.context.get(CUSTOM_ERROR)) {
+        injector.get(NzNotificationService).error(`服务错误`, `服务不可用`);
+      }
       break;
     default:
       if (ev instanceof HttpErrorResponse) {

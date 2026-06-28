@@ -98,6 +98,24 @@
         <i nz-icon nzType="stop"></i>
         批量禁用
       </button>
+      <button
+        nz-button
+        nzSize="small"
+        [disabled]="selectedCount() === 0"
+        (click)="batchResetHealth()"
+      >
+        <i nz-icon nzType="reload"></i>
+        批量重置
+      </button>
+      <button
+        nz-button
+        nzSize="small"
+        [disabled]="(stats?.circuit_open ?? 0) === 0"
+        (click)="resetCircuitOpen()"
+      >
+        <i nz-icon nzType="sync"></i>
+        重置熔断
+      </button>
     </div>
 
     <div class="table-like">
@@ -125,7 +143,19 @@
               <span>并发 {{ item.concurrency ?? 0 }}</span>
               <span>限流 {{ item.rateLimit || '-' }}</span>
             </div>
-            <div class="item-url">{{ item.entry || '-' }}</div>
+            <div class="item-url-row">
+              <span>{{ item.entry || '-' }}</span>
+              @if (pluginAddress(item); as address) {
+                <a
+                  class="plugin-address"
+                  [href]="pluginAddressHref(address)"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {{ address }}
+                </a>
+              }
+            </div>
             @if (item.lastError) {
               <div class="error-text">{{ item.lastError }}</div>
             }
@@ -136,6 +166,10 @@
               <button nz-button nzSize="small" type="button" (click)="toggleEnabled(item)">
                 <i nz-icon [nzType]="item.enabled ? 'pause-circle' : 'play-circle'"></i>
                 {{ item.enabled ? '禁用' : '启用' }}
+              </button>
+              <button nz-button nzSize="small" type="button" (click)="resetHealth(item)">
+                <i nz-icon nzType="reload"></i>
+                重置
               </button>
               <button nz-button nzSize="small" type="button" (click)="openEdit(item)">
                 <i nz-icon nzType="edit"></i>

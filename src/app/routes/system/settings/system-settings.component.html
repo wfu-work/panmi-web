@@ -39,8 +39,26 @@
           </div>
         </div>
 
+        <div class="proxy-panel">
+          <div class="proxy-switch">
+            <div>
+              <strong>代理</strong>
+              <span>{{ proxyEnabled() ? '已开启' : '未开启' }}</span>
+            </div>
+            <nz-switch formControlName="proxyEnabled" />
+          </div>
+
+          @if (proxyEnabled()) {
+            <se-container nzLayout="vertical" col="1" gutter="0">
+              <se label="代理地址" required>
+                <input nz-input formControlName="proxyUrl" placeholder="http://127.0.0.1:7890" />
+              </se>
+            </se-container>
+          }
+        </div>
+
         <se-container nzLayout="vertical" col="1" gutter="0">
-          <se label="配置值" required error="请输入配置值">
+          <se label="高级配置 JSON" required error="请输入配置值">
             <textarea
               nz-input
               rows="18"

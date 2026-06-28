@@ -1,0 +1,265 @@
+<section class="public-search-page">
+  <section class="hero-band">
+    <img class="hero-image" src="assets/hero.png" alt="" />
+    <div class="hero-tint"></div>
+
+    <header class="public-header">
+      <a class="brand" routerLink="/" aria-label="Panmi 公开搜索">
+        <img src="assets/logo-color.svg" alt="" />
+        <span>Panmi</span>
+      </a>
+      <a class="admin-link" routerLink="/admin">
+        <i nz-icon nzType="dashboard"></i>
+        管理入口
+      </a>
+    </header>
+
+    <div class="hero-content">
+      <div class="hero-copy">
+        <span class="eyebrow">PUBLIC CLOUD DRIVE SEARCH</span>
+        <h1>公开网盘资源搜索</h1>
+      </div>
+
+      <form class="search-panel" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="search-box">
+          <i nz-icon nzType="search"></i>
+          <input
+            formControlName="kw"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="搜索电影、剧集、资料或文件名"
+          />
+          <button nz-button nzType="primary" [nzLoading]="loading">
+            <i nz-icon nzType="search"></i>
+            搜索
+          </button>
+        </div>
+
+        <div class="filter-line">
+          <div class="source-segment" role="group" aria-label="搜索来源">
+            @for (mode of sourceModes; track mode.value) {
+              <button
+                type="button"
+                [class.active]="form.controls.sourceMode.value === mode.value"
+                (click)="setSourceMode(mode.value)"
+              >
+                <i nz-icon [nzType]="mode.icon"></i>
+                {{ mode.label }}
+              </button>
+            }
+          </div>
+
+          <nz-select
+            formControlName="cloudTypes"
+            nzMode="multiple"
+            nzPlaceHolder="全部网盘"
+            [nzLoading]="optionsLoading"
+            [nzMaxTagCount]="2"
+          >
+            @for (disk of cloudDisks; track disk.code) {
+              <nz-option [nzValue]="disk.code" [nzLabel]="disk.name || disk.code" />
+            }
+          </nz-select>
+
+          <nz-select formControlName="size" (ngModelChange)="pageSizeChange($event)">
+            @for (size of pageSizeOptions; track size) {
+              <nz-option [nzValue]="size" [nzLabel]="size + ' 条/页'" />
+            }
+          </nz-select>
+
+          <button nz-button type="button" (click)="clearFilters()">
+            <i nz-icon nzType="reload"></i>
+            重置
+          </button>
+        </div>
+
+        <div class="quick-row">
+          @for (keyword of quickKeywords; track keyword) {
+            <button type="button" (click)="quickSearch(keyword)">{{ keyword }}</button>
+          }
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <main class="content-band">
+    @if (hotCloudDisks().length > 0) {
+      <section class="cloud-strip" aria-label="常用网盘">
+        @for (disk of hotCloudDisks(); track disk.code) {
+          <button
+            type="button"
+            [class.active]="isCloudSelected(disk.code)"
+            (click)="toggleCloud(disk.code)"
+          >
+            <span>{{ disk.name || disk.code }}</span>
+          </button>
+        }
+      </section>
+    }
+
+    @if (response) {
+      <section class="result-overview">
+        <div>
+          <span>资源</span>
+          <strong>{{ response.total }}</strong>
+        </div>
+        <div>
+          <span>耗时</span>
+          <strong>{{ response.cost_ms }} ms</strong>
+        </div>
+        <div>
+          <span>页码</span>
+          <strong>{{ response.page }} / {{ totalPages(response) }}</strong>
+        </div>
+        <div>
+          <span>缓存</span>
+          <strong>{{ response.cache_hit ? '命中' : '实时' }}</strong>
+        </div>
+      </section>
+
+      @if (visibleMergedLinks().length > 0) {
+        <section class="link-dock">
+          <div class="section-title">
+            <h2>当前页链接</h2>
+            <span>{{ visibleMergedLinks().length }} 个可复制链接</span>
+          </div>
+          <div class="dock-list">
+            @for (link of visibleMergedLinks(); track trackByLink($index, link)) {
+              <article class="dock-item">
+                <span>{{ diskName(link.type) }}</span>
+                <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.url }}</a>
+                <button
+                  nz-button
+                  nzSize="small"
+                  type="button"
+                  nz-tooltip
+                  nzTooltipTitle="复制链接"
+                  (click)="copyText(link.url, '链接')"
+                >
+                  <i nz-icon nzType="link"></i>
+                </button>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="result-section">
+        <div class="section-title">
+          <h2>搜索结果</h2>
+          <span>{{ response.results.length }} 条当前页结果</span>
+        </div>
+
+        <div class="result-list" [class.loading]="loading">
+          @for (item of response.results; track item.id) {
+            <article class="result-card">
+              <header>
+                <div>
+                  <div class="meta-row">
+                    <span>{{ sourceLabel(item.source) }}</span>
+                    <span>{{ item.datetime || '-' }}</span>
+                    <span>{{ item.links?.length || 0 }} 个链接</span>
+                  </div>
+                  <h3>{{ item.title }}</h3>
+                </div>
+              </header>
+
+              @if (item.summary) {
+                <p class="summary">{{ item.summary }}</p>
+              }
+
+              @if (item.tags && item.tags.length > 0) {
+                <div class="tag-row">
+                  @for (tag of item.tags; track tag) {
+                    <span>{{ tag }}</span>
+                  }
+                </div>
+              }
+
+              <div class="resource-links">
+                @for (link of resultLinks(item.id); track trackByLink($index, link)) {
+                  <div class="resource-link">
+                    <div class="link-main">
+                      <span class="disk-badge">{{ diskName(link.type) }}</span>
+                      <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{
+                        link.url
+                      }}</a>
+                      <span
+                        class="status-badge"
+                        [class]="statusClass(link.checked?.status || link.status)"
+                      >
+                        {{ statusText(link.checked?.status || link.status) }}
+                      </span>
+                    </div>
+
+                    @if (link.checked?.message) {
+                      <p class="check-message">{{ link.checked.message }}</p>
+                    }
+
+                    <div class="link-actions">
+                      @if (link.password) {
+                        <button
+                          nz-button
+                          nzSize="small"
+                          type="button"
+                          nz-tooltip
+                          nzTooltipTitle="复制提取码"
+                          (click)="copyText(link.password, '提取码')"
+                        >
+                          <i nz-icon nzType="key"></i>
+                          {{ link.password }}
+                        </button>
+                      }
+                      <button
+                        nz-button
+                        nzSize="small"
+                        type="button"
+                        nz-tooltip
+                        nzTooltipTitle="复制链接"
+                        (click)="copyText(link.url, '链接')"
+                      >
+                        <i nz-icon nzType="link"></i>
+                      </button>
+                      <button
+                        nz-button
+                        nzSize="small"
+                        type="button"
+                        [nzLoading]="link.checking"
+                        nz-tooltip
+                        nzTooltipTitle="检测链接"
+                        (click)="checkLink(link)"
+                      >
+                        <i nz-icon nzType="safety-certificate"></i>
+                      </button>
+                    </div>
+                  </div>
+                } @empty {
+                  <div class="empty-inline">当前结果没有识别到网盘链接。</div>
+                }
+              </div>
+            </article>
+          } @empty {
+            <div class="empty-state">没有找到匹配结果。</div>
+          }
+        </div>
+
+        @if (response.total > 0) {
+          <div class="pager">
+            <nz-pagination
+              [nzPageIndex]="response.page"
+              [nzPageSize]="response.size"
+              [nzTotal]="response.total"
+              [nzDisabled]="loading"
+              nzShowQuickJumper
+              [nzShowTotal]="totalTemplate"
+              (nzPageIndexChange)="pageChange($event)"
+            />
+          </div>
+          <ng-template #totalTemplate let-total let-range="range">
+            第 {{ range[0] }}-{{ range[1] }} 条 / 共 {{ total }} 条
+          </ng-template>
+        }
+      </section>
+    }
+  </main>
+</section>

@@ -3,6 +3,10 @@ import { PanmiApiService } from '@shared';
 import {
   BatchEnabledRequest,
   BatchUpdateResponse,
+  ChannelFetchRequest,
+  ChannelFetchSummary,
+  ChannelImportRequest,
+  ChannelImportResponse,
   ChannelSource,
   PageQuery,
   PageResult,
@@ -44,5 +48,31 @@ export class ChannelsService {
 
   batchUpdateEnabled(payload: BatchEnabledRequest): Observable<BatchUpdateResponse> {
     return this.api.batchUpdateChannelsEnabled(payload);
+  }
+
+  fetchChannels(payload: ChannelFetchRequest): Observable<ChannelFetchSummary> {
+    return this.api.fetchChannels(payload);
+  }
+
+  fetchChannel(guid: string, payload: ChannelFetchRequest = {}): Observable<ChannelFetchSummary> {
+    return this.api.fetchChannel(guid, payload);
+  }
+
+  importMessages(payload: ChannelImportRequest): Observable<ChannelImportResponse> {
+    return this.api.importChannelMessages(payload);
+  }
+
+  importMessagesByGuid(
+    guid: string,
+    payload: ChannelImportRequest,
+  ): Observable<ChannelImportResponse> {
+    return this.api.importChannelMessagesByGuid(guid, payload);
+  }
+
+  webhookMessagesByGuid(
+    guid: string,
+    payload: ChannelImportRequest,
+  ): Observable<ChannelImportResponse> {
+    return this.api.webhookChannelMessagesByGuid(guid, payload);
   }
 }

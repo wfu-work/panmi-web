@@ -39,5 +39,6 @@ export interface PluginMetadata {
   name: string;
   description?: string;
   mode?: string;
+  homepage?: string;
   schema?: PluginConfigField[];
 }
